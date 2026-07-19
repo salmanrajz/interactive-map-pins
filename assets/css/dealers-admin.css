@@ -90,3 +90,70 @@
     background: #dc3545 !important;
     color: #fff !important;
 }
+
+/* Import/Export section */
+.imp-import-section {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 20px 0;
+}
+
+.imp-import-section h3 {
+    margin: 0 0 8px;
+}
+
+.imp-import-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.imp-import-form {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.imp-checkbox-label {
+    font-size: 13px;
+    color: #555;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.imp-export-buttons {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+#imp-import-status {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.imp-import-result {
+    margin-top: 12px;
+    padding: 12px 16px;
+    background: #ecf5e7;
+    border: 1px solid #8bc34a;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #333;
+}
+
+.button-link-delete {
+    color: #dc3545 !important;
+    text-decoration: none !important;
+}
+
+.button-link-delete:hover {
+    color: #a71d2a !important;
+}

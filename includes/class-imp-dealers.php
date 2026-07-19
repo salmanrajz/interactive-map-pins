@@ -20,6 +20,9 @@ class IMP_Dealers {
         add_action('wp_ajax_imp_delete_dealer', array($this, 'ajax_delete_dealer'));
         add_action('wp_ajax_imp_get_dealers', array($this, 'ajax_get_dealers'));
         add_action('wp_ajax_nopriv_imp_get_dealers', array($this, 'ajax_get_dealers'));
+        add_action('wp_ajax_imp_import_csv', array($this, 'ajax_import_csv'));
+        add_action('wp_ajax_imp_clear_dealers', array($this, 'ajax_clear_dealers'));
+        add_action('wp_ajax_imp_export_csv', array($this, 'ajax_export_csv'));
     }
 
     /**
@@ -106,6 +109,36 @@ class IMP_Dealers {
         <div class="wrap imp-dealers-wrap">
             <h1><?php esc_html_e('Manage Dealers', 'interactive-map-pins'); ?></h1>
             <p class="description"><?php esc_html_e('Add dealers/retailers for each city. These display when a city is clicked on the map.', 'interactive-map-pins'); ?></p>
+
+            <!-- CSV Import/Export section -->
+            <div class="imp-import-section">
+                <h3><?php esc_html_e('Bulk Import / Export', 'interactive-map-pins'); ?></h3>
+                <p class="description">
+                    <?php esc_html_e('Upload a CSV file to import dealers in bulk. The CSV should have columns: Dealer Name, Address, Contact-1, City (at minimum). Column names are matched automatically.', 'interactive-map-pins'); ?>
+                </p>
+                <div class="imp-import-row">
+                    <form id="imp-csv-import-form" enctype="multipart/form-data" class="imp-import-form">
+                        <input type="file" id="imp-csv-file" name="csv_file" accept=".csv,.txt" required>
+                        <label class="imp-checkbox-label">
+                            <input type="checkbox" id="imp-clear-existing" value="1">
+                            <?php esc_html_e('Clear existing dealers before import', 'interactive-map-pins'); ?>
+                        </label>
+                        <button type="submit" class="button button-primary">
+                            <?php esc_html_e('Import CSV', 'interactive-map-pins'); ?>
+                        </button>
+                        <span id="imp-import-status"></span>
+                    </form>
+                    <div class="imp-export-buttons">
+                        <a href="<?php echo esc_url(admin_url('admin-ajax.php?action=imp_export_csv&nonce=' . wp_create_nonce('imp_dealers_nonce'))); ?>" class="button button-secondary">
+                            <?php esc_html_e('Export CSV', 'interactive-map-pins'); ?>
+                        </a>
+                        <button type="button" id="imp-clear-all" class="button button-link-delete">
+                            <?php esc_html_e('Clear All Dealers', 'interactive-map-pins'); ?>
+                        </button>
+                    </div>
+                </div>
+                <div id="imp-import-result" class="imp-import-result" style="display:none;"></div>
+            </div>
 
             <!-- Add new dealer form -->
             <div class="imp-dealer-form-wrap">
@@ -242,5 +275,218 @@ class IMP_Dealers {
             'count'   => count($dealers),
             'city'    => $city,
         ));
+    }
+
+    /**
+     * AJAX: Import dealers from CSV.
+     * Expected CSV columns (flexible matching):
+     *   Dealer Name / Shop Name → shop_name
+     *   City → city
+     *   Address → address
+     *   Contact-1 / Contact Number / Phone → contact_number
+     *   Trade Type / Province (optional) → trade_type
+     */
+    public function ajax_import_csv() {
+        check_ajax_referer('imp_dealers_nonce', 'nonce');
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error('Unauthorized');
+        }
+
+        if (empty($_FILES['csv_file'])) {
+            wp_send_json_error('No file uploaded.');
+        }
+
+        $file = $_FILES['csv_file'];
+        if ($file['error'] !== UPLOAD_ERR_OK) {
+            wp_send_json_error('Upload error: ' . $file['error']);
+        }
+
+        $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, array('csv', 'txt'), true)) {
+            wp_send_json_error('Only CSV files are accepted. Save your Excel as CSV first.');
+        }
+
+        $handle = fopen($file['tmp_name'], 'r');
+        if (!$handle) {
+            wp_send_json_error('Could not read the file.');
+        }
+
+        // Read header row
+        $header = fgetcsv($handle);
+        if (!$header) {
+            fclose($handle);
+            wp_send_json_error('CSV is empty or has no header row.');
+        }
+
+        // Normalize headers
+        $header = array_map(function ($h) {
+            return strtolower(trim(preg_replace('/[^a-z0-9]+/i', '_', $h), '_'));
+        }, $header);
+
+        // Map columns flexibly
+        $col_map = $this->map_columns($header);
+        if (empty($col_map['shop_name']) && empty($col_map['city'])) {
+            fclose($handle);
+            wp_send_json_error('Could not detect required columns. Need at least "Dealer Name" (or "Shop Name") and "City" columns.');
+        }
+
+        // Option: clear existing before import
+        $clear_existing = !empty($_POST['clear_existing']) && $_POST['clear_existing'] === '1';
+        if ($clear_existing) {
+            global $wpdb;
+            $wpdb->query("TRUNCATE TABLE {$this->table()}");
+        }
+
+        // Read rows and insert
+        global $wpdb;
+        $imported = 0;
+        $skipped = 0;
+
+        while (($row = fgetcsv($handle)) !== false) {
+            if (count($row) < 2) {
+                $skipped++;
+                continue;
+            }
+
+            $data = array(
+                'shop_name'      => $this->get_col_value($row, $header, $col_map, 'shop_name'),
+                'city'           => $this->get_col_value($row, $header, $col_map, 'city'),
+                'address'        => $this->get_col_value($row, $header, $col_map, 'address'),
+                'contact_number' => $this->get_col_value($row, $header, $col_map, 'contact_number'),
+                'trade_type'     => $this->get_col_value($row, $header, $col_map, 'trade_type'),
+            );
+
+            // Skip rows without city or shop name
+            if (empty($data['city']) || empty($data['shop_name'])) {
+                $skipped++;
+                continue;
+            }
+
+            // Sanitize
+            $data = array_map('sanitize_text_field', $data);
+
+            $wpdb->insert($this->table(), $data);
+            $imported++;
+        }
+
+        fclose($handle);
+
+        // Get unique cities imported
+        $cities = $wpdb->get_col("SELECT DISTINCT city FROM {$this->table()} ORDER BY city ASC");
+
+        wp_send_json_success(array(
+            'imported' => $imported,
+            'skipped'  => $skipped,
+            'total'    => $wpdb->get_var("SELECT COUNT(*) FROM {$this->table()}"),
+            'cities'   => $cities,
+            'message'  => sprintf('Imported %d dealers (%d rows skipped). Total dealers: %d across %d cities.',
+                $imported, $skipped, $imported + ($clear_existing ? 0 : count($cities)), count($cities)),
+        ));
+    }
+
+    /**
+     * Map CSV header columns to our DB fields.
+     */
+    private function map_columns($header) {
+        $map = array(
+            'shop_name'      => null,
+            'city'           => null,
+            'address'        => null,
+            'contact_number' => null,
+            'trade_type'     => null,
+        );
+
+        foreach ($header as $index => $col) {
+            // Shop name
+            if (preg_match('/dealer.?name|shop.?name|name/i', $col) && $map['shop_name'] === null) {
+                $map['shop_name'] = $index;
+            }
+            // City
+            if (preg_match('/^city$/i', $col)) {
+                $map['city'] = $index;
+            }
+            // Address
+            if (preg_match('/address/i', $col) && $map['address'] === null) {
+                $map['address'] = $index;
+            }
+            // Contact (take first contact column)
+            if (preg_match('/contact|phone|mobile/i', $col) && $map['contact_number'] === null) {
+                $map['contact_number'] = $index;
+            }
+            // Trade type
+            if (preg_match('/trade.?type|type|category/i', $col)) {
+                $map['trade_type'] = $index;
+            }
+        }
+
+        // Fallback: if no trade_type column, check for "province" as fallback
+        if ($map['trade_type'] === null) {
+            foreach ($header as $index => $col) {
+                if (preg_match('/province|region/i', $col)) {
+                    $map['trade_type'] = $index;
+                    break;
+                }
+            }
+        }
+
+        return $map;
+    }
+
+    /**
+     * Get a column value from a CSV row using the column map.
+     */
+    private function get_col_value($row, $header, $col_map, $field) {
+        $index = $col_map[$field] ?? null;
+        if ($index === null || !isset($row[$index])) {
+            return '';
+        }
+        return trim($row[$index]);
+    }
+
+    /**
+     * AJAX: Clear all dealers (or by city).
+     */
+    public function ajax_clear_dealers() {
+        check_ajax_referer('imp_dealers_nonce', 'nonce');
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error('Unauthorized');
+        }
+
+        global $wpdb;
+        $city = sanitize_text_field(wp_unslash($_POST['city'] ?? ''));
+
+        if (!empty($city)) {
+            $deleted = $wpdb->delete($this->table(), array('city' => $city), array('%s'));
+            wp_send_json_success(array('deleted' => $deleted, 'message' => "Deleted all dealers for $city."));
+        } else {
+            $wpdb->query("TRUNCATE TABLE {$this->table()}");
+            wp_send_json_success(array('message' => 'All dealers cleared.'));
+        }
+    }
+
+    /**
+     * AJAX: Export all dealers as CSV (triggers download).
+     */
+    public function ajax_export_csv() {
+        check_ajax_referer('imp_dealers_nonce', 'nonce');
+        if (!current_user_can('manage_options')) {
+            wp_die('Unauthorized');
+        }
+
+        global $wpdb;
+        $dealers = $wpdb->get_results("SELECT city, trade_type, shop_name, contact_number, address FROM {$this->table()} ORDER BY city ASC, shop_name ASC", ARRAY_A);
+
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename=dealers-export-' . date('Y-m-d') . '.csv');
+        header('Pragma: no-cache');
+        header('Expires: 0');
+
+        $output = fopen('php://output', 'w');
+        fputcsv($output, array('City', 'Trade Type', 'Shop Name', 'Contact Number', 'Address'));
+        foreach ($dealers as $d) {
+            fputcsv($output, array_values($d));
+        }
+        fclose($output);
+        exit;
     }
 }
