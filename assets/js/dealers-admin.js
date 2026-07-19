@@ -30,6 +30,7 @@
                 action: 'imp_save_dealer',
                 nonce: impDealers.nonce,
                 city: $('#imp-dealer-city').val(),
+                province: $('#imp-dealer-province').val(),
                 trade_type: $('#imp-dealer-trade-type').val(),
                 shop_name: $('#imp-dealer-shop-name').val(),
                 contact_number: $('#imp-dealer-contact').val(),
@@ -40,7 +41,7 @@
                     $status.text('Added!').css('color', '#46b450');
                     addRowToTable(res.data);
                     // Clear form
-                    $('#imp-dealer-trade-type, #imp-dealer-shop-name, #imp-dealer-contact, #imp-dealer-address').val('');
+                    $('#imp-dealer-trade-type, #imp-dealer-shop-name, #imp-dealer-contact, #imp-dealer-address, #imp-dealer-province').val('');
                 } else {
                     $status.text('Error: ' + (res.data || 'Unknown')).css('color', '#dc3545');
                 }
@@ -59,6 +60,7 @@
         const $row = $(
             '<tr data-dealer-id="' + d.id + '">' +
                 '<td>' + escHtml(d.city) + '</td>' +
+                '<td>' + escHtml(d.province) + '</td>' +
                 '<td>' + escHtml(d.trade_type) + '</td>' +
                 '<td>' + escHtml(d.shop_name) + '</td>' +
                 '<td>' + escHtml(d.contact_number) + '</td>' +

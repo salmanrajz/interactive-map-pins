@@ -158,6 +158,7 @@
                     html += '<tr>';
                     html += '<td data-label="Trade Type">' + escHtml(d.trade_type) + '</td>';
                     html += '<td data-label="City">' + escHtml(d.city) + '</td>';
+                    html += '<td data-label="Province">' + escHtml(d.province) + '</td>';
                     html += '<td data-label="Shop Name">' + escHtml(d.shop_name) + '</td>';
                     html += '<td data-label="Contact">' + escHtml(d.contact_number) + '</td>';
                     html += '<td data-label="Address">' + escHtml(d.address) + '</td>';

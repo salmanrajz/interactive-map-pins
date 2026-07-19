@@ -36,13 +36,15 @@ class IMP_Dealers {
         $sql = "CREATE TABLE $table (
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
             city VARCHAR(200) NOT NULL DEFAULT '',
+            province VARCHAR(200) NOT NULL DEFAULT '',
             trade_type VARCHAR(100) NOT NULL DEFAULT '',
             shop_name VARCHAR(255) NOT NULL DEFAULT '',
             contact_number VARCHAR(50) NOT NULL DEFAULT '',
             address TEXT NOT NULL DEFAULT '',
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (id),
-            KEY city_idx (city)
+            KEY city_idx (city),
+            KEY province_idx (province)
         ) $charset;";
 
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -151,6 +153,10 @@ class IMP_Dealers {
                         </select>
                     </div>
                     <div class="imp-form-row">
+                        <label><?php esc_html_e('Province', 'interactive-map-pins'); ?></label>
+                        <input type="text" id="imp-dealer-province" placeholder="e.g. Punjab, Sindh, KPK">
+                    </div>
+                    <div class="imp-form-row">
                         <label><?php esc_html_e('Trade Type', 'interactive-map-pins'); ?></label>
                         <input type="text" id="imp-dealer-trade-type" placeholder="e.g. Retailer, Distributor" required>
                     </div>
@@ -178,6 +184,7 @@ class IMP_Dealers {
                     <thead>
                         <tr>
                             <th><?php esc_html_e('City', 'interactive-map-pins'); ?></th>
+                            <th><?php esc_html_e('Province', 'interactive-map-pins'); ?></th>
                             <th><?php esc_html_e('Trade Type', 'interactive-map-pins'); ?></th>
                             <th><?php esc_html_e('Shop Name', 'interactive-map-pins'); ?></th>
                             <th><?php esc_html_e('Contact', 'interactive-map-pins'); ?></th>
@@ -187,11 +194,12 @@ class IMP_Dealers {
                     </thead>
                     <tbody id="imp-dealers-tbody">
                         <?php if (empty($dealers)) : ?>
-                            <tr class="imp-no-dealers"><td colspan="6"><?php esc_html_e('No dealers added yet.', 'interactive-map-pins'); ?></td></tr>
+                            <tr class="imp-no-dealers"><td colspan="7"><?php esc_html_e('No dealers added yet.', 'interactive-map-pins'); ?></td></tr>
                         <?php else : ?>
                             <?php foreach ($dealers as $d) : ?>
                                 <tr data-dealer-id="<?php echo esc_attr($d['id']); ?>">
                                     <td><?php echo esc_html($d['city']); ?></td>
+                                    <td><?php echo esc_html($d['province'] ?? ''); ?></td>
                                     <td><?php echo esc_html($d['trade_type']); ?></td>
                                     <td><?php echo esc_html($d['shop_name']); ?></td>
                                     <td><?php echo esc_html($d['contact_number']); ?></td>
@@ -219,6 +227,7 @@ class IMP_Dealers {
         global $wpdb;
         $data = array(
             'city'           => sanitize_text_field(wp_unslash($_POST['city'] ?? '')),
+            'province'       => sanitize_text_field(wp_unslash($_POST['province'] ?? '')),
             'trade_type'     => sanitize_text_field(wp_unslash($_POST['trade_type'] ?? '')),
             'shop_name'      => sanitize_text_field(wp_unslash($_POST['shop_name'] ?? '')),
             'contact_number' => sanitize_text_field(wp_unslash($_POST['contact_number'] ?? '')),
@@ -266,7 +275,7 @@ class IMP_Dealers {
         }
 
         $dealers = $wpdb->get_results($wpdb->prepare(
-            "SELECT trade_type, city, shop_name, contact_number, address FROM {$this->table()} WHERE city = %s ORDER BY shop_name ASC",
+            "SELECT trade_type, city, province, shop_name, contact_number, address FROM {$this->table()} WHERE city = %s ORDER BY shop_name ASC",
             $city
         ), ARRAY_A);
 
@@ -351,6 +360,7 @@ class IMP_Dealers {
             $data = array(
                 'shop_name'      => $this->get_col_value($row, $header, $col_map, 'shop_name'),
                 'city'           => $this->get_col_value($row, $header, $col_map, 'city'),
+                'province'       => $this->get_col_value($row, $header, $col_map, 'province'),
                 'address'        => $this->get_col_value($row, $header, $col_map, 'address'),
                 'contact_number' => $this->get_col_value($row, $header, $col_map, 'contact_number'),
                 'trade_type'     => $this->get_col_value($row, $header, $col_map, 'trade_type'),
@@ -391,6 +401,7 @@ class IMP_Dealers {
         $map = array(
             'shop_name'      => null,
             'city'           => null,
+            'province'       => null,
             'address'        => null,
             'contact_number' => null,
             'trade_type'     => null,
@@ -405,6 +416,10 @@ class IMP_Dealers {
             if (preg_match('/^city$/i', $col)) {
                 $map['city'] = $index;
             }
+            // Province
+            if (preg_match('/province|state|region/i', $col) && $map['province'] === null) {
+                $map['province'] = $index;
+            }
             // Address
             if (preg_match('/address/i', $col) && $map['address'] === null) {
                 $map['address'] = $index;
@@ -416,16 +431,6 @@ class IMP_Dealers {
             // Trade type
             if (preg_match('/trade.?type|type|category/i', $col)) {
                 $map['trade_type'] = $index;
-            }
-        }
-
-        // Fallback: if no trade_type column, check for "province" as fallback
-        if ($map['trade_type'] === null) {
-            foreach ($header as $index => $col) {
-                if (preg_match('/province|region/i', $col)) {
-                    $map['trade_type'] = $index;
-                    break;
-                }
             }
         }
 
@@ -474,7 +479,7 @@ class IMP_Dealers {
         }
 
         global $wpdb;
-        $dealers = $wpdb->get_results("SELECT city, trade_type, shop_name, contact_number, address FROM {$this->table()} ORDER BY city ASC, shop_name ASC", ARRAY_A);
+        $dealers = $wpdb->get_results("SELECT city, province, trade_type, shop_name, contact_number, address FROM {$this->table()} ORDER BY city ASC, shop_name ASC", ARRAY_A);
 
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename=dealers-export-' . date('Y-m-d') . '.csv');
@@ -482,7 +487,7 @@ class IMP_Dealers {
         header('Expires: 0');
 
         $output = fopen('php://output', 'w');
-        fputcsv($output, array('City', 'Trade Type', 'Shop Name', 'Contact Number', 'Address'));
+        fputcsv($output, array('City', 'Province', 'Trade Type', 'Shop Name', 'Contact Number', 'Address'));
         foreach ($dealers as $d) {
             fputcsv($output, array_values($d));
         }

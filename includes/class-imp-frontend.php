@@ -122,6 +122,7 @@ class IMP_Frontend {
                             <tr>
                                 <th><?php esc_html_e('Trade Type', 'interactive-map-pins'); ?></th>
                                 <th><?php esc_html_e('City', 'interactive-map-pins'); ?></th>
+                                <th><?php esc_html_e('Province', 'interactive-map-pins'); ?></th>
                                 <th><?php esc_html_e('Shop Name', 'interactive-map-pins'); ?></th>
                                 <th><?php esc_html_e('Contact Number', 'interactive-map-pins'); ?></th>
                                 <th><?php esc_html_e('Address', 'interactive-map-pins'); ?></th>
