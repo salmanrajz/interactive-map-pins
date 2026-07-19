@@ -1,0 +1,92 @@
+/**
+ * Dealers Admin Styles
+ */
+
+.imp-dealers-wrap {
+    max-width: 1200px;
+}
+
+.imp-dealer-form-wrap {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 20px 0;
+    max-width: 700px;
+}
+
+.imp-dealer-form-wrap h3 {
+    margin: 0 0 16px;
+}
+
+.imp-dealer-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-items: end;
+}
+
+.imp-form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.imp-form-row label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.imp-form-row input,
+.imp-form-row select {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.imp-dealer-form button[type="submit"] {
+    align-self: end;
+}
+
+#imp-dealer-status {
+    font-size: 13px;
+    color: #46b450;
+    align-self: center;
+}
+
+.imp-dealers-table-wrap {
+    margin-top: 30px;
+}
+
+.imp-dealers-table-wrap h3 {
+    margin-bottom: 10px;
+}
+
+#imp-dealer-count {
+    font-weight: 400;
+    color: #888;
+    font-size: 14px;
+}
+
+.imp-dealers-table {
+    font-size: 13px;
+}
+
+.imp-dealers-table td,
+.imp-dealers-table th {
+    vertical-align: middle;
+}
+
+.imp-delete-dealer {
+    color: #dc3545 !important;
+    border-color: #dc3545 !important;
+}
+
+.imp-delete-dealer:hover {
+    background: #dc3545 !important;
+    color: #fff !important;
+}

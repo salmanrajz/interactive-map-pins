@@ -44,6 +44,11 @@ class IMP_Frontend {
         wp_enqueue_style('imp-frontend-css');
         wp_enqueue_script('imp-frontend-js');
 
+        // Pass AJAX URL to frontend for dealer lookups
+        wp_localize_script('imp-frontend-js', 'impFront', array(
+            'ajaxUrl' => admin_url('admin-ajax.php'),
+        ));
+
         ob_start();
         ?>
         <div class="imp-wrapper" data-columns="<?php echo esc_attr($atts['columns']); ?>">
@@ -99,6 +104,38 @@ class IMP_Frontend {
                             </a>
                         <?php endif; ?>
                     <?php endforeach; ?>
+                </div>
+            </div>
+
+            <!-- Dealers table (shown on city click) -->
+            <div class="imp-dealers-section" id="imp-dealers-section" style="display: none;">
+                <div class="imp-dealers-header">
+                    <h3 class="imp-dealers-title">
+                        <span id="imp-dealers-city-name"></span>
+                        <span class="imp-dealers-count" id="imp-dealers-count"></span>
+                    </h3>
+                    <button type="button" class="imp-dealers-close" id="imp-dealers-close" aria-label="<?php esc_attr_e('Close', 'interactive-map-pins'); ?>">&times;</button>
+                </div>
+                <div class="imp-dealers-table-wrap">
+                    <table class="imp-dealers-table">
+                        <thead>
+                            <tr>
+                                <th><?php esc_html_e('Trade Type', 'interactive-map-pins'); ?></th>
+                                <th><?php esc_html_e('City', 'interactive-map-pins'); ?></th>
+                                <th><?php esc_html_e('Shop Name', 'interactive-map-pins'); ?></th>
+                                <th><?php esc_html_e('Contact Number', 'interactive-map-pins'); ?></th>
+                                <th><?php esc_html_e('Address', 'interactive-map-pins'); ?></th>
+                            </tr>
+                        </thead>
+                        <tbody id="imp-dealers-tbody">
+                        </tbody>
+                    </table>
+                    <div class="imp-dealers-loading" id="imp-dealers-loading" style="display: none;">
+                        <?php esc_html_e('Loading dealers...', 'interactive-map-pins'); ?>
+                    </div>
+                    <div class="imp-dealers-empty" id="imp-dealers-empty" style="display: none;">
+                        <?php esc_html_e('No dealers found for this city.', 'interactive-map-pins'); ?>
+                    </div>
                 </div>
             </div>
         </div>

@@ -18,9 +18,10 @@ define('IMP_VERSION', '1.0.0');
 define('IMP_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('IMP_PLUGIN_URL', plugin_dir_url(__FILE__));
 
-// Include admin and frontend files
+// Include admin, frontend, and dealers files
 require_once IMP_PLUGIN_DIR . 'includes/class-imp-admin.php';
 require_once IMP_PLUGIN_DIR . 'includes/class-imp-frontend.php';
+require_once IMP_PLUGIN_DIR . 'includes/class-imp-dealers.php';
 
 /**
  * Initialize the plugin.
@@ -30,6 +31,7 @@ function imp_init() {
         new IMP_Admin();
     }
     new IMP_Frontend();
+    new IMP_Dealers();
 }
 add_action('plugins_loaded', 'imp_init');
 
@@ -43,5 +45,8 @@ function imp_activate() {
             'pins' => array(),
         ));
     }
+    // Create dealers table
+    require_once IMP_PLUGIN_DIR . 'includes/class-imp-dealers.php';
+    IMP_Dealers::create_table();
 }
 register_activation_hook(__FILE__, 'imp_activate');
